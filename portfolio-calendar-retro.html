@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Календарь для гибкого бронирования — VACUUM</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #171719; color: #f3f3f4; font: 16px/1.5 system-ui, sans-serif; }
+  main { width: min(100% - 32px, 1080px); margin: 40px auto 64px; }
+  a { color: inherit; text-underline-offset: 4px; }
+  h1 { font-size: clamp(36px, 7vw, 72px); line-height: 1.05; max-width: 16ch; margin: 32px 0 16px; }
+  p { color: #c4c4ca; max-width: 65ch; margin: 0; }
+  .cover { display: grid; place-items: center; aspect-ratio: 16/8; margin: 32px 0; border: 1px dashed #8b8b93; border-radius: 20px; background: #303035; }
+  .contribution { padding: 20px 24px; background: #222225; border-radius: 16px; }
+  h2 { font-size: clamp(24px, 4vw, 36px); line-height: 1.2; margin: 0 0 12px; }
+  #conclusions ul { padding-left: 1.2em; margin: 20px 0 0; }
+  #conclusions li + li { margin-top: 20px; }
+  #conclusions li::marker { color: #a7caff; }
+  #conclusions strong { color: #f3f3f4; }
+  .story { margin-top: 48px; }
+  .story > h3 { margin: 32px 0 12px; line-height: 1.3; }
+  .story > h3 + .finding { margin-top: 12px; }
+  .story p + p { margin-top: 12px; }
+  .scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .scenarios article { display: flex; flex-direction: column; padding: 18px; background: #222225; border-radius: 16px; }
+  .scenarios h3 { margin: 0 0 8px; }
+  .scenarios .cover { margin: auto 0 0; min-height: 120px; text-align: center; padding: 12px; }
+  .scenarios p { margin-bottom: 16px; }
+  @media (max-width: 760px) { .scenarios { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) {
+    main { margin-top: 24px; }
+    .cover { aspect-ratio: 4/3; }
+  }
+  .flow { min-width:0; margin:28px 0 0; padding:clamp(14px,3vw,32px); border:0; background:#222225; border-radius:20px; }
+  .flow legend { float:left; width:100%; margin-bottom:16px; font-size:20px; font-weight:650; }
+  .flow input { position:absolute; opacity:0; width:1px; height:1px; }
+  .flow label { display:inline-block; padding:10px 14px; cursor:pointer; border-radius:24px; }
+  .flow input:checked + label { background:#e9ecff; color:#171719; }
+  .flow input:focus-visible + label { outline:2px solid #9db6ff; outline-offset:3px; }
+  .blocks { clear:both; display:grid; gap:14px; padding-top:20px; }
+  .blocks div { display:grid; grid-template-columns:1fr 2fr 3fr; align-items:center; gap:8px; padding:16px 0; border-top:1px solid #48484f; }
+  .blocks strong { font-size:22px; }
+  .blocks div .added { color:#b5caff; font-weight:600; }
+  .blocks .added,.before-note,.cancel-note,#reserved:checked ~ .blocks .base { display:none; }
+  #reserved:checked ~ .blocks .added,#initial:checked ~ .blocks .before-note,#cancelled:checked ~ .blocks .cancel-note { display:block; }
+  .story .blocks p { margin:0; }
+  @media(max-width:600px){.blocks div {grid-template-columns:1fr 3fr;} .blocks div span:last-child,.blocks .base {grid-column:2;} .flow label {font-size:14px;} }
+  .early-day { margin:28px 0; max-width:1024px; }
+  .early-day img { display:block; width:100%; height:auto; border-radius:12px; }
+  .early-day a { display:block; cursor:zoom-in; }
+  .early-day figcaption { margin-top:12px; max-width:72ch; color:#c4c4ca; font-size:15px; }
+  .spill {margin:28px 0;max-width:1024px}
+  .spill fieldset {border:0;padding:0;margin:0;min-width:0}
+  .spill input {position:absolute;opacity:0;width:1px;height:1px}
+  .spill label {cursor:pointer}
+  .spill input + label {display:inline-block;color:#ccc;padding:10px 14px;border-radius:22px;margin-bottom:14px;font-size:15px}
+  .spill input:checked + label {background:#e9ecff;color:#171719}
+  .spill input:focus-visible + label {outline:2px solid #9db6ff;outline-offset:3px}
+  .shot {display:none;margin:0}
+  #flight:checked ~ .flight,#check-time:checked ~ .check-time,#success:checked ~ .success {display:block}
+  .screen {position:relative;overflow:hidden;border-radius:16px;background:#eee}
+  .screen img {display:block;width:100%;height:auto}
+  .screen label {position:absolute;border-radius:8px}
+  .screen label:hover {outline:2px solid #86abff;outline-offset:2px}
+  .spill figcaption {color:#c4c4ca;margin-top:14px;max-width:68ch}
+  .spill a {display:inline-block;margin-top:10px;font-size:14px}
+  @media(max-width:620px){
+    .spill input + label {font-size:13px}
+    .screen img {width:190%;max-width:none;margin-left:-45%}
+    .screen label {transform-origin:center}
+    .screen .hit {position:absolute;inset:0 -45%}
+  }
+  #bf0:checked ~ .bf0, #bf1:checked ~ .bf1, #bf2:checked ~ .bf2, #bf3:checked ~ .bf3, #bf4:checked ~ .bf4, #bf5:checked ~ .bf5 {display:block}
+  #buffers .frame {position:relative}
+  #buffers .bf4 .screen {padding:7.18% 0;background:#999}
+  @media(max-width:620px){
+    #buffers .frame {width:190%;margin-left:-45%}
+    #buffers .frame img {width:100%;margin:0}
+    #buffers .bf4 .screen {padding:13.64% 0}
+    #buffers .bf3 .frame,#buffers .bf5 .frame {margin-left:-30%}
+  }
+  #ux0:checked ~ .ux0,#ux1:checked ~ .ux1,#ux2:checked ~ .ux2,#ux3:checked ~ .ux3,#ux4:checked ~ .ux4,#ux5:checked ~ .ux5,#ux6:checked ~ .ux6 {display:block}
+  #wait0:checked ~ .wait0,#wait1:checked ~ .wait1,#wait2:checked ~ .wait2 {display:block}
+  .wait-focus {position:relative}
+  .wait-focus::after {content:"";position:absolute;left:78.4%;right:1.75%;top:12%;bottom:55.3%;border:3px solid #d52d44;border-radius:14px;pointer-events:none}
+  .wait1 .wait-focus::after {bottom:54.3%}
+  @media(max-width:620px){
+    .spill .wait-focus {width:190%;margin-left:-90%}
+    .spill .wait-focus img {width:100%;margin:0}
+    .wait-focus::after {border-width:2px;border-radius:9px}
+  }
+  .ux5 .screen::after,.ux6 .screen::after {
+    content:"";position:absolute;pointer-events:none;left:29.4%;right:29.4%;
+    border:3px solid #d52d44;border-radius:10px;top:57%;bottom:38.65%;
+  }
+  .ux6 .screen::after {top:55.1%;bottom:36.7%}
+  @media(max-width:620px){
+    .ux5 .screen::after,.ux6 .screen::after {left:10.86%;right:10.86%;border-width:2px;border-radius:7px}
+  }
+  .late-frame {position:relative}
+  .late-frame::after {content:"";position:absolute;pointer-events:none;left:29%;right:29%;border:3px solid #d52d44;border-radius:11px}
+  .ux0 .late-frame::after {top:49.7%;bottom:43.7%}
+  .ux1 .late-frame::after {top:44.6%;bottom:48.8%}
+  .ux2 .late-frame::after {top:40.8%;bottom:33.3%}
+  @media(max-width:620px){
+    .spill .late-frame {width:190%;margin-left:-45%}
+    .spill .late-frame img {width:100%;margin:0}
+    .late-frame::after {border-width:2px;border-radius:8px}
+  }
+  #bonus-form:checked ~ .bonus-form,#bonus-day:checked ~ .bonus-day {display:block}
+  .bonus-frame {position:relative}
+  .bonus-frame::after {content:"";position:absolute;pointer-events:none;border:3px solid #d52d44;border-radius:11px}
+  .ux3 .bonus-frame::after {inset:44.6% 50% 47.1% 29.3%}
+  .bonus-form .bonus-frame::after {inset:43% 50% 46% 29.3%}
+  .ux4 .bonus-frame::after {inset:46.3% 42% 48% 30.1%}
+  .bonus-day .bonus-frame::after {inset:61.8% 29.8% 29.5% 55.8%}
+  @media(max-width:620px){
+    .spill .bonus-frame {width:190%;margin-left:-45%}
+    .spill .bonus-frame img {width:100%;margin:0}
+    .bonus-frame::after {border-width:2px;border-radius:8px}
+  }
+  #scenarios video {display:block;width:100%;height:auto;max-width:1024px;margin:24px auto 0;border-radius:12px}
+  .case-image {display:block;width:100%;height:auto;border-radius:16px;margin:20px auto}
+  .view-switch {display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}
+  .view-switch button {font:inherit;font-weight:600;cursor:pointer;background:#252831;color:#ddd;border:0;border-radius:24px;padding:10px 14px;transition:background .2s}
+  .view-switch button:hover {background:#39445a}
+  .view-switch button:active {background:#222b3a}
+  .view-switch button[aria-pressed=true] {color:#121926;background:#bad5ff}
+  .device-pair {display:grid;grid-template-columns:3.1fr 1fr;gap:3%;align-items:center;margin:20px 0 36px}
+  .device-pair img,.phone-wrap img {width:100%;display:block;border-radius:14px}
+  .phone-stage {display:grid;grid-template-columns:40% 1fr;align-items:center;gap:15%;max-width:820px;margin:26px auto;background:#1a202c;padding:4%;border-radius:24px}
+  .phone-wrap {position:relative}
+  .phone-wrap .case-arrow {--arrow-width:35%;left:96%;top:var(--target);transform:translateY(-27.27%)}
+  .phone-stage strong {display:block;font-size:clamp(20px,3vw,30px);line-height:1.2;color:#deebff;margin-bottom:12px}
+  @media(max-width:760px){
+    .spill input + label,.flow input + label,.view-switch button {padding:9px 13px}
+  }
+  @media(max-width:620px){
+    .device-pair {grid-template-columns:1fr;gap:16px}
+    .device-pair a:last-child {width:min(72%,265px);margin:auto}
+    .phone-stage {display:flex;flex-direction:column;gap:18px;align-items:stretch}
+    .phone-wrap {width:min(70%,245px);margin-left:5%}
+    .phone-wrap .case-arrow {--arrow-width:32%}
+    .phone-stage .view-switch {margin:12px 0 0}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    @keyframes revealScreen {from{opacity:.25;transform:translateY(7px)}}
+    @keyframes traceArrow {from{stroke-dashoffset:160}}
+    .shot,.blocks .added,.case-appear {animation:revealScreen .32s ease-out}
+    .case-appear svg path {stroke-dasharray:160;animation:traceArrow .55s ease-out}
+  }
+  .old-board {margin:24px 0;padding:clamp(16px,3vw,40px);background:#1b2029;border-radius:20px;color:#cbd2dd;font-size:clamp(15px,1.5vw,17px);line-height:1.42}
+  .old-board img {display:block;width:100%;height:auto;border-radius:10px}
+  .old-board strong {display:block;color:white;font-size:1.13em;margin-bottom:5px}
+  .case-arrow {position:absolute;display:block;width:var(--arrow-width);height:auto;pointer-events:none;overflow:visible;color:#85baff;filter:drop-shadow(0 1px 1.5px #0b1936bf)}
+  .case-arrow path {fill:none;stroke:currentColor;stroke-width:3.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+  .old-day {position:relative;display:grid;grid-template-columns:46% 41%;grid-template-rows:46fr 28fr 26fr;gap:0 13%;align-items:center}
+  .old-day a {position:relative;display:block;grid-row:1/4}
+  .old-day .case-arrow {--arrow-width:24%;left:98%;top:var(--y);transform:translateY(-27.27%)}
+  .old-day .case-arrow:nth-of-type(-n+2) {transform:translateY(-72.73%) scaleY(-1)}
+  .old-note {grid-column:2;padding:8px 0}
+  .old-day b,.old-note::before {display:none}
+  .old-board h3 {margin:36px 0 18px;font-size:24px;color:white}
+  .old-details {display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  .old-details figure {margin:0}
+  .old-details a,.old-details .buffer-preview {display:block;position:relative;margin-left:10%}
+  .old-details .case-arrow {--arrow-width:25%;left:-10.6%;top:13%;transform:translateY(-27.27%) scaleX(-1)}
+  .old-details .buffer-preview {width:90%;padding:0;border:0;background:none;cursor:zoom-in}
+  .buffer-crop {display:block;position:relative;overflow:hidden;aspect-ratio:6.4/1;border-radius:10px}
+  .old-board .buffer-crop img {position:absolute;width:106%;max-width:none;left:-2%;top:-70%;transform-origin:top left;transform:rotate(-4.2deg);border-radius:0}
+  .old-details .buffer-preview .case-arrow {top:23%;left:-8%}
+  #buffer-large {width:min(96vw,1100px);padding:0;border:0;border-radius:10px;cursor:zoom-out}
+  #buffer-large::backdrop {background:#100c09dc}
+  .old-details figcaption {margin-top:14px;color:inherit;font-size:inherit}
+  .old-board small {display:block;margin-top:24px;color:#acb5c3}
+  @media(max-width:760px){
+    .old-day {display:block;counter-reset:notes}
+    .old-day a {width:75%;max-width:440px;margin-right:auto}
+    .old-day .case-arrow {--arrow-width:21%}
+    .old-day b,.old-note::before {display:grid;place-items:center;position:absolute;width:1.55em;height:1.55em;background:#85baff;color:#101927;border-radius:50%;font-size:14px;font-weight:700}
+    .old-day b {left:120%;top:var(--y);transform:translateY(-50%)}
+    .old-note {position:relative;margin-top:16px;padding:0 0 0 32px;counter-increment:notes}
+    .old-note::before {content:counter(notes);left:0;top:2px}
+  }
+  @media(max-width:1050px){
+    .old-details {grid-template-columns:1fr}
+  }
+  .interview-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}
+  .interview-grid figure {grid-column:1/-1;margin:0 0 6px;min-width:0}
+  .interview-grid img,.interview-grid video {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:0;border-radius:14px}
+  .interview-grid figcaption {margin:12px 0 0;color:#c4c4ca;font-size:15px}
+  .interview-grid a {display:block}
+  #research details {margin-bottom:26px}
+  @media(max-width:620px){.interview-grid{gap:20px 8px}.interview-grid figure{margin-bottom:0}.interview-grid figcaption{margin-top:8px}.interview-grid img{border-radius:7px}}
+  .flow-overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0 32px}
+  .flow-overview figure {margin:0}
+  .flow-overview img {display:block;width:100%;height:auto;aspect-ratio:1.22;object-fit:contain;background:#101724;border-radius:14px}
+  .flow-overview figcaption {display:flex;gap:12px;margin-top:12px;color:#c4c4ca;font-size:15px;line-height:1.45}
+  .flow-overview b {color:#acc9ff;white-space:nowrap}
+  @media(max-width:680px){.flow-overview{grid-template-columns:1fr}}
+  .finding {--ink:#ffb1a8;--wash:#361f24;display:grid;grid-template-columns:26px minmax(0,1fr);gap:14px;background:var(--wash);padding:clamp(16px,2.4vw,26px);border-radius:16px;margin:20px 0}
+  .confirmed {--ink:#83e1b4;--wash:#143129}
+  .pending {--ink:#ffcd80;--wash:#342918}
+  .finding svg {width:26px;height:26px;color:var(--ink);stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .finding strong {display:block;color:var(--ink);font-size:clamp(17px,2vw,20px);line-height:1.35;margin-bottom:6px}
+  .finding p {color:#ebebef;max-width:76ch}
+  #constraints dl {margin:20px 0 0;border-bottom:1px solid #373941}
+  #constraints dl div {display:grid;grid-template-columns:1fr 2fr;gap:24px;padding:20px 0;border-top:1px solid #373941}
+  #constraints dt {font-size:19px;font-weight:650;line-height:1.35}
+  #constraints dd {margin:0;color:#c4c4ca;max-width:65ch}
+  @media(max-width:680px){#constraints dl div{grid-template-columns:1fr;gap:6px}.finding{gap:10px;grid-template-columns:22px 1fr}.finding svg{width:22px;height:22px}}
+  @media (min-width:761px) {
+    main { --reading-width:48rem; }
+    main > p, .story > :is(h2,h3,p,ul,ol), .contribution, .story > .finding,
+    .finding p, #constraints dd { max-width:var(--reading-width); }
+    .story > h2, .contribution h2 { text-wrap:balance; }
+    #conclusions li p { max-width:100%; }
+  }
+</style>
+<link rel="stylesheet" href="portfolio.css"><script defer src="portfolio.js"></script><link rel="stylesheet" href="retro.css?v=hyp4"></head>
+<body class="retro-case">
+<main>
+  <a href="index.html">← Все работы</a>
+  <h1><span>VACUUM</span> — календарь бронирования полётов</h1>
+  <div class="case-cover case-hero calendar-art vacuum-stage" role="group" aria-label="Бронирование с переливом. Для полёта на 12 минут не хватает 4 минут. Администратор подтверждает буфер в следующей группе и видит обновлённое расписание на компьютере и телефоне.">
+    <div class="air-ribbon"></div><div class="air-ribbon"></div><div class="air-ribbon"></div>
+    <div class="web-mock" aria-hidden="true">
+      <img src="docs/vacuum-desktop-light.png" fetchpriority="high" alt="">
+      <img class="booking" src="docs/vacuum-overflow-0.png" alt="">
+      <img class="confirm" src="docs/vacuum-overflow-1.png" alt="">
+      <img class="result" src="docs/vacuum-overflow-2.png" alt="">
+      <svg class="web-pointer" viewBox="0 0 24 28"><path d="M2 2L21 16L13 17L17 25L12 27L8 19L2 25Z" fill="#141922" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="film-device film-dark" aria-hidden="true">
+      <div class="film-display"><img src="docs/vacuum-phone-dark3.png" alt=""></div>
+    </div>
+    <button hidden type="button" aria-label="Приостановить анимацию обложки"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z"/><path d="M5 3l12 7-12 7z"/></svg></button>
+  </div>
+  <dl class="case-facts" aria-label="Коротко о проекте">
+    <div><dt>Моя роль</dt><dd>Продуктовый дизайнер</dd></div>
+    <div><dt>Продукт</dt><dd>CRM для аэротрубы</dd></div>
+    <div><dt>Прототип</dt><dd>Веб и мобильная версия</dd></div>
+    <div><dt>UX-тестирование</dt><dd>10 участников, 2&nbsp;раунда</dd></div>
+  </dl>
+  <p>В аэротрубе человек парит в потоке воздуха. Клиенты платят за минуты полёта. В нашей аэротрубе на каждую группу отводили 30 минут. Участники летали по очереди, каждый — столько, сколько забронировал.</p>
+  <p>Пока клиент был на линии, администратор вручную подсчитывал, сколько минут ещё свободно. Я спроектировала календарь, который сразу показывает, хватит ли времени на полёт и как новая бронь повлияет на расписание следующей группы.</p>
+  <nav class="case-nav" aria-label="Разделы кейса">
+    <a href="#context" aria-current="location">Контекст</a>
+    <a href="#before-crm">До CRM</a>
+    <a href="#research">Исследование</a>
+    <a href="#constraints">Ограничения</a>
+    <a href="#benchmark">Бенчмаркинг</a>
+    <a href="#hypotheses">Гипотезы</a>
+    <a href="#design">Юзерфлоу</a>
+    <a href="#wireframes">Вайрфреймы</a>
+    <a href="#overflow">Перелив</a>
+    <a href="#buffers">Буферы</a>
+    <a href="#iteration">UX-тестирование</a>
+    <a href="#scenarios">Видео прототипа</a>
+    <a href="#adaptive">Мобильная версия</a>
+    <a href="#handoff">Для разработки</a>
+    <a href="#evaluation">Проверка гипотез</a>
+    <a href="#conclusions">Выводы</a>
+  </nav>
+  <section class="contribution" id="context">
+    <h2>От регламента для администраторов к календарю</h2>
+    <p>Я работала маркетологом в аэротрубе и руководила администраторами. Для команды я составила методичку, в которой описала, как принимать брони, вести расписание в Google Календаре и работать с таблицами Excel.</p>
+  </section>
+  <section class="story">
+    <h2>Почему в выходные важны даже 2 минуты</h2>
+    <p>С сентября по май на выходные часто бронировали всё время полётов. Чтобы выбрать удобное время, лучше было записаться за 3–4 дня. Многие звонили в день полёта. Если мест уже не было, одни соглашались подождать, пока освободится время, другие отказывались от полёта.</p>
+    <p>Если в группе забронировали 28 минут из 30, администратор мог записать ещё 1 человека. Оставшихся 2 минут хватало на самый короткий полёт. В выходной он стоил 2 200 ₽ для взрослого.</p>
+    <h3>Как бронь на 12:00 влияла на группу в 12:30</h3>
+    <p>Допустим, клиенту нужно 12 минут, а в группе на 12:00 свободно только 8. Если принять бронь, группа закончит полёты в 12:34. Эти 4 минуты сверх отведённых 30 мы называли переливом.</p>
+    <p>Если клиенту подходило только это время, администратор проверял, есть ли в следующей группе 4 свободные минуты. Если да, он принимал бронь и отмечал эти 4 минуты в календаре как буфер. Так их нельзя было продать повторно, а группа на 12:30 успевала закончить к 13:00.</p>
+  </section>
+  <section class="story" id="before-crm">
+    <h2>Как вели расписание до CRM</h2>
+    <p>Мы вели расписание в Google Календаре. Для каждого блока длительностью 30 минут создавали 1 событие. Чтобы ответить клиенту, есть ли место, администратор расшифровывал заголовок и считал минуты вручную.</p>
+    <h3>Как читали запись в календаре</h3>
+    <div class="scenarios">
+      <article><h3>10:30 — перелив</h3><p>На 30 минут записали 35 минут полётов. В календаре событие выглядело как обычная запись. Лишние 5 минут можно было заметить только по цифрам в заголовке.</p></article>
+      <article><h3>13:00 — 2 брони</h3><p>В общей строке записали 2 полёта на 24 и 4 минуты. Из 30 минут группы оставались свободны 2.</p></article>
+      <article><h3>15:30 — буфер</h3><p>«15 буфер // 12ПР» означало, что 15 минут отложили в запас, а 12 занял полёт. Следующему клиенту можно было предложить 3 минуты.</p></article>
+    </div>
+  </section>
+  <section class="story" id="research">
+    <h2>Как администраторы решали, кому хватит места</h2>
+    <p>Я сама писала регламент и знала порядок действий. На интервью мне хотелось увидеть, как коллеги действуют, когда просьба клиента выходит за рамки этих правил.</p>
+    <p><strong>Я провела интервью со всеми 4 администраторами, которые на тот момент работали в аэротрубе VACUUM.</strong></p>
+    <p>На каждом интервью я просила показать рабочий Google Календарь. Я разыгрывала звонки клиентов, а участников просила рассуждать вслух. Затем мы разбирали, почему они выбрали именно этот вариант.</p>
+    <div class="interview-grid">
+      <figure>
+      <video class="case-image" width="1600" height="900" controls muted playsinline preload="metadata" poster="docs/vacuum-interview-buffer.png" src="docs/vacuum-interview-buffer.mp4" aria-label="Интервью без звука. Администратор вручную отмечает 2 минуты буфера."></video>
+      <figcaption>На 17:00 записано 32 минуты вместо 30. Чтобы компенсировать перелив, администратор создаёт событие на 17:30, вводит «2//» и выбирает зелёный цвет.</figcaption>
+      </figure>
+      <a href="docs/vacuum-interview-redacted.png"><img loading="lazy" src="docs/vacuum-interview-redacted.png" alt="Увеличить расписание из интервью"></a>
+      <a href="docs/vacuum-interview-01.png"><img src="docs/vacuum-interview-01.png" loading="lazy" alt="Увеличить кадр интервью с администратором"></a>
+      <a href="docs/vacuum-interview-02.png"><img src="docs/vacuum-interview-02.png" loading="lazy" alt="Увеличить кадр интервью со 2-м администратором"></a>
+    </div>
+    <details><summary style="cursor:pointer">Фрагмент интервью — как создавали бронь</summary>
+    <figure style="margin:24px 0">
+      <video class="case-image" width="1600" height="900" controls muted playsinline preload="metadata" poster="docs/vacuum-interview-entry.png" src="docs/vacuum-interview.mp4" aria-label="Фрагмент интервью без звука. Администратор создаёт событие в Google Календаре."></video>
+      <figcaption>На интервью администратор показывает, как записывает длительность полёта, имя и телефон в заголовок события. Видео ускорено в 1,5 раза, номера телефонов скрыты.</figcaption>
+    </figure>
+    </details>
+    <h3>Что выяснилось</h3>
+    <div class="scenarios">
+      <article>
+        <h3>30–60 секунд на ввод</h3>
+        <p>Так оценили время записи все 4 администратора. Больше времени занимал разговор с клиентом. Ускорение ввода само по себе мало помогло бы с выбором времени.</p>
+      </article>
+      <article>
+        <h3>1 строка на группу</h3>
+        <p>3 администратора рассказали об ошибках при правке общей записи. Например, при отмене можно было удалить всю группу или перепутать 2 клиентов с одинаковым именем.</p>
+      </article>
+      <article>
+        <h3>У 3 из 4 администраторов — регулярный перелив</h3>
+        <p>1 участница сталкивалась с ним несколько раз в неделю, 2-я в высокий сезон — каждую смену. Буфер в следующем блоке отмечали вручную.</p>
+      </article>
+    </div>
+    <div class="finding problem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6 M12 17v.1"/></svg>
+      <div><strong>1 правка могла затронуть всю группу</strong><p>Чтобы отменить 1 полёт, администратор редактировал общую строку. Из-за риска удалить соседние записи я разделила брони на карточки. Теперь у каждой есть своё действие отмены.</p></div>
+    </div>
+  </section>
+  <section class="story" id="constraints">
+    <h2>Ограничения</h2>
+    <dl>
+      <div><dt>1 труба на все группы</dt><dd>Если в 12:00 группа летает 34 минуты, на полёты следующей группы остаётся на 4 минуты меньше. Поэтому до подтверждения я показываю загрузку 2 блоков.</dd></div>
+      <div><dt>У буферов разные причины</dt><dd>При отмене полёта нужно освободить минуты перелива и сохранить перерыв инструкторов. Я связала автоматический буфер с бронью, а ручной оставила отдельной записью.</dd></div>
+      <div><dt>4 администратора на площадке</dt><dd>Я опросила всех 4. На тесты пригласила и коллег, которые реже открывают календарь, чтобы проверить, понятны ли подсказки без подробного знания регламента. Выводы относятся к 1 площадке.</dd></div>
+    </dl>
+  </section>
+  <section class="story" id="benchmark">
+    <h2>Что я взяла из других календарей</h2>
+    <p>Я провела бенчмаркинг — посмотрела, как в других сервисах выбирают дату, оценивают загрузку и работают с листом ожидания. Приёмы отбирала под задачи администратора 1 аэротрубы.</p>
+    <figure class="early-day">
+      <a href="docs/vacuum-benchmark.png" target="_blank" rel="noopener" aria-label="Открыть доску бенчмаркинга в новой вкладке">
+        <img src="docs/vacuum-benchmark.png" width="1318" height="1410" loading="lazy" alt="Доска с разбором экранов YCLIENTS, 1С:Фитнес клуб, FitBase и Perfect Gym">
+      </a>
+      <figcaption>Сравнила 19 экранов 4 сервисов. Для каждого отметила, что работает хорошо, что можно улучшить и какие решения пригодятся в VACUUM.</figcaption>
+    </figure>
+    <h3>Как быстро найти время</h3>
+    <p>В Google Календаре мне подошли вид на день и мини-календарь для перехода между датами. В YCLIENTS — возможность держать лист ожидания рядом с расписанием. Если бронь отменили, администратор сразу видит, кому можно предложить освободившееся время.</p>
+    <h3>Как понять, поместится ли ещё 1 полёт</h3>
+    <p>В 1С:Фитнес клуб и FitBase я обратила внимание на то, как показаны загрузка и статусы. Для 1 трубы мне не понадобились отдельные колонки по залам и тренерам. Важнее было показать, сколько минут осталось в каждом блоке, чтобы администратору не приходилось судить о загрузке только по цвету.</p>
+  </section>
+  <section class="story" id="hypotheses">
+    <h2>5 гипотез о бронировании</h2>
+    <div class="hyp-focus">
+      <div><span>Главная гипотеза</span>
+        <h3>Как избежать задержек при переливе?</h3>
+        <p>Если календарь сам рассчитает перелив и зарезервирует недостающие минуты в следующем блоке, администратору реже придётся пересчитывать время вручную, а группы будут чаще начинать полёты вовремя.</p>
+      </div>
+      <aside><strong>3 из 4</strong>администраторов на интервью рассказали, что регулярно сталкивались с переливом.</aside>
+    </div>
+    <p>Поэтому в юзерфлоу я в первую очередь разобрала, как меняется запас времени у следующей группы при создании, переносе и отмене брони.</p>
+    <div class="hyp-grid">
+      <article><h3>Подбор времени</h3><p>Если календарь подберёт варианты по числу участников и длительности полёта, администратор быстрее согласует время с клиентом.</p><footer><b>Уточнила гипотезу.</b> Разговор с клиентом занимал больше времени, чем ввод брони. Скорость согласования времени с автоподбором пока не измеряли.</footer></article>
+      <article><h3>Форма бронирования</h3><p>Если вынести участников, минуты и особые условия в отдельные поля, на оформление брони уйдёт меньше времени и кликов.</p><footer><b>30–60 секунд</b> на ввод брони — оценка 4 из 4 администраторов.</footer></article>
+      <article><h3>Проверка правил</h3><p>Если календарь предупредит, что выбранное время не подходит для этого типа клиента или состава смены, администратор допустит меньше ошибок при записи.</p><footer><b>3 из 4</b> администраторов рассказали об ошибках при правке общей записи. Эффект подсказок ещё не измеряли.</footer></article>
+      <article><h3>Нагрузка на команду</h3><p>Если администраторам не придётся помнить все исключения, им будет спокойнее работать. Со временем они могут чаще рекомендовать компанию как место работы и реже увольняться.</p><footer><b>Проверка после запуска.</b> Пока нет данных о том, как изменилась нагрузка на администраторов.</footer></article>
+    </div>
+  </section>
+  <section class="story" id="design">
+    <h2>От звонка до решения о брони</h2>
+    <p>Я разложила работу администратора на 6 сценариев. Для каждого показала, какие решения он принимает и как меняется расписание после его действий.</p>
+    <div class="flow-overview">
+      <figure>
+        <img loading="lazy" src="docs/vacuum-flows-01-03.png" width="1686" height="1344" alt="3 схемы от 1-го обращения до записи клиента или добавления в лист ожидания.">
+        <figcaption><b>01–03</b> Путь администратора, создание брони и лист ожидания</figcaption>
+      </figure>
+      <figure>
+        <img loading="lazy" src="docs/vacuum-flows-04-06.png" width="1662" height="1376" alt="Схемы управления буфером, изменения брони и контроля приезда клиента.">
+        <figcaption><b>04–06</b> Буфер, отмена и перенос брони, контроль приезда</figcaption>
+      </figure>
+    </div>
+    <h3>Что делать, если времени не хватает?</h3>
+    <p>Во время звонка администратор выбирает блок и указывает длительность полёта. Если минут хватает, можно перейти к проверке брони. Если полёт выходит за границу блока, нужно оценить, как изменится расписание дальше.</p>
+    <p>В плотный день администраторы могли посоветоваться со старшим смены. Поэтому я оставила выбор за человеком. Календарь показывает последствия перелива, а администратор может подтвердить его, предложить другое время или добавить клиента в лист ожидания.</p>
+    <h3>Как связаны 2 соседние группы</h3>
+    <p>Вместо общей строки я сделала отдельную карточку для каждой брони. Карточка хранит данные клиента и длительность полёта, а блок на 30 минут показывает общую загрузку группы.</p>
+    <p>Для буфера важно знать, почему он появился. Если его создали из-за перелива, я связала его с конкретной бронью. При отмене этой брони календарь должен освободить и занятые ею минуты в следующем блоке. Запас, который администратор оставил вручную, при этом сохраняется.</p>
+  </section>
+  <section class="story" id="wireframes">
+    <h2>Как увидеть свободные минуты без подсчётов</h2>
+    <p>На раннем эскизе я проверяла, какую информацию администратор должен видеть одновременно во время звонка. Слева оставила выбор даты и состав смены, в центре — расписание, справа — лист ожидания. Так можно сопоставить свободное время с заявкой, не уходя из календаря.</p>
+    <figure class="early-day">
+      <a href="docs/vacuum-day-layout.svg" aria-label="Открыть схему календаря крупно"><img loading="lazy" src="docs/vacuum-day-layout.svg" width="1024" height="740" alt="Схема из серых блоков. Слева боковая панель, в центре время начала, свободные минуты и карточки броней, справа 2 заявки."></a>
+      <figcaption>Схема экрана. Слева — дата и смена, в центре — расписание, справа — лист ожидания.</figcaption>
+    </figure>
+    <h3>Почему у свободных минут своя колонка</h3>
+    <p>В 10:30 и в 12:00 по 2 брони. Карточки выглядят одинаково, но в 1-й группе свободно 12 минут, а во 2-й — только 8. Поэтому я вынесла свободные минуты в отдельную колонку рядом со временем начала группы. Так администратор может сравнить варианты, не открывая каждую бронь.</p>
+  </section>
+  <section class="story" id="overflow">
+    <h2>На полёт нужно 12 минут, а свободно только 8</h2>
+    <p>Клиент хочет забронировать 12 минут для 2 человек. Ему подходит только 12:00. В группе уже занято 22 минуты, поэтому при подтверждении обычной записи группа выйдет за пределы 30 минут.</p>
+    <div class="spill">
+      <fieldset aria-label="Этапы бронирования с переливом">
+        <input type="radio" name="spill" id="flight" checked><label for="flight">1. Заявка</label>
+        <input type="radio" name="spill" id="check-time"><label for="check-time">2. Перелив</label>
+        <input type="radio" name="spill" id="success"><label for="success">3. Результат</label>
+        <figure class="shot flight">
+          <div class="screen">
+            <img src="docs/vacuum-overflow-0.png" width="1024" height="740" alt="Новая бронь поверх календаря. Для полёта для 2 человек в 12:00 не хватает 4 минут.">
+            <div class="hit"><label for="check-time" aria-hidden="true" style="left:59%;top:71.5%;width:11%;height:4%"></label></div>
+          </div>
+          <figcaption>Я показала нехватку времени прямо в форме. Нажмите «Проверить перелив», чтобы увидеть, как бронь повлияет на соседнюю группу.</figcaption>
+          <a href="docs/vacuum-overflow-0.png">Открыть экран крупно</a>
+        </figure>
+        <figure class="shot check-time">
+          <div class="screen">
+            <img src="docs/vacuum-overflow-1.png" width="1024" height="740" alt="Подтверждение перелива. В 12:00 занято 34 минуты. Буфер в 12:30 займёт 4 минуты, останется 20.">
+            <div class="hit">
+              <label for="flight" aria-hidden="true" style="left:49%;top:61%;width:5.5%;height:4%"></label>
+              <label for="flight" aria-hidden="true" style="left:65%;top:35%;width:3%;height:4%"></label>
+              <label for="success" aria-hidden="true" style="left:54.8%;top:61%;width:13%;height:4%"></label>
+            </div>
+          </div>
+          <figcaption>Поставила 2 блока рядом. До подтверждения видно, что в 12:00 группа выйдет за лимит на 4 минуты, а в 12:30 останется 20 свободных минут. Нажмите «Подтвердить с буфером».</figcaption>
+          <a href="docs/vacuum-overflow-1.png">Открыть экран крупно</a>
+        </figure>
+        <figure class="shot success">
+          <div class="screen">
+            <img src="docs/vacuum-overflow-2.png" width="1024" height="740" alt="Календарь с новой бронью на 12:00 и уведомлением о буфере на 12:30.">
+            <div class="hit"><label for="flight" aria-hidden="true" style="left:88%;top:7.3%;width:10%;height:4%"></label></div>
+          </div>
+          <figcaption>После сохранения администратор снова видит расписание. В уведомлении я указала и время брони, и блок, в котором календарь зарезервировал 4 минуты.</figcaption>
+          <a href="docs/vacuum-overflow-2.png">Открыть экран крупно</a>
+        </figure>
+      </fieldset>
+    </div>
+    <h3>Что произойдёт при отмене?</h3>
+    <p>Буфер связан с конкретной бронью. Переключите состояния, чтобы сравнить, сколько минут доступно в каждой группе.</p>
+    <fieldset class="flow">
+      <legend>Как меняется расписание</legend>
+      <input type="radio" name="booking-stage" id="initial"><label for="initial">До брони</label>
+      <input type="radio" name="booking-stage" id="reserved" checked><label for="reserved">После брони</label>
+      <input type="radio" name="booking-stage" id="cancelled"><label for="cancelled">После отмены</label>
+      <div class="blocks">
+        <div><strong>12:00</strong><span>22 мин занято</span><span class="base">8 мин свободно</span><span class="added">+12 мин, перелив 4 мин</span></div>
+        <div><strong>12:30</strong><span>6 мин занято</span><span class="base">24 мин свободно</span><span class="added">Буфер 4 мин, свободно 20 мин</span></div>
+        <p class="before-note">В 1-й группе не хватает 4 минут. Во 2-й есть свободное время для компенсации.</p>
+        <p class="added">После подтверждения клиент записан на 12:00. 4 минуты в следующей группе уже нельзя предложить другому клиенту.</p>
+        <p class="cancel-note">Бронь отменили. В 12:00 снова свободно 8 минут, а в 12:30 календарь снял связанный буфер и вернул 4 минуты.</p>
+      </div>
+    </fieldset>
+  </section>
+  <section class="story" id="buffers">
+    <h2>Как оставить время про запас</h2>
+    <p>При переливе мы уже знаем, сколько минут займёт полёт. Но все 4 администратора рассказывали, что в плотный день оставляют запас и заранее. Поэтому я предусмотрела ручной буфер.</p>
+    <h3>Перерыв инструкторов в 14:30</h3>
+    <p>Администратор выбирает время, длительность и причину. В окне подтверждения я собрала эти данные вместе, чтобы перед сохранением можно было проверить, для чего и в какой группе зарезервированы минуты.</p>
+    <div class="spill"><fieldset aria-label="Создание ручного буфера">
+      <input type="radio" name="buffer-0" id="bf0" checked><label for="bf0">1. Буфер</label>
+      <input type="radio" name="buffer-0" id="bf1"><label for="bf1">2. Проверка</label>
+      <input type="radio" name="buffer-0" id="bf2"><label for="bf2">3. Итог</label>
+      <figure class="shot bf0"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-0.png" width="1024" height="740" alt="Создание ручного буфера. Буфер">
+        <label for="bf1" aria-hidden="true" style="left:60.16%;top:62.16%;width:10.35%;height:3.78%"></label>
+      </div></div><figcaption>В 14:30 свободно 15 минут. Администратор выделяет 10 минут на перерыв. Нажмите «К подтверждению».</figcaption><a href="docs/vacuum-buffer-0.png">Открыть экран крупно</a></figure>
+      <figure class="shot bf1"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-1.png" width="1024" height="740" alt="Создание ручного буфера. Проверка">
+        <label for="bf0" aria-hidden="true" style="left:55.47%;top:56.76%;width:5.08%;height:3.78%"></label>
+        <label for="bf2" aria-hidden="true" style="left:60.94%;top:56.76%;width:9.57%;height:3.78%"></label>
+      </div></div><figcaption>Перед сохранением можно сверить время, длительность и причину. Нажмите «Добавить буфер».</figcaption><a href="docs/vacuum-buffer-1.png">Открыть экран крупно</a></figure>
+      <figure class="shot bf2"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-2.png" width="1024" height="740" alt="Создание ручного буфера. Итог">
+      </div></div><figcaption>Уведомление подтверждает перерыв в 14:30. Из 15 свободных минут для новых броней остаётся 5.</figcaption><a href="docs/vacuum-buffer-2.png">Открыть экран крупно</a></figure>
+    </fieldset></div>
+    <h3>Что делать, если большая бронь попадает на буфер?</h3>
+    <p>Для новой брони нужно занять время, которое команда оставила про запас в 13:00. Я показала исходный и новый блоки рядом, чтобы администратор мог оценить последствия переноса до подтверждения.</p>
+    <div class="spill"><fieldset aria-label="Сдвиг буфера при большой брони">
+      <input type="radio" name="buffer-3" id="bf3" checked><label for="bf3">1. До сдвига</label>
+      <input type="radio" name="buffer-3" id="bf4"><label for="bf4">2. Перенос</label>
+      <input type="radio" name="buffer-3" id="bf5"><label for="bf5">3. Итог</label>
+      <figure class="shot bf3"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-3.png" width="1024" height="860" alt="Сдвиг буфера при большой брони. До сдвига">
+      </div></div><figcaption>Обратите внимание на буферы в 13:00 и 18:00. Выберите «Перенос», чтобы увидеть предложение календаря.</figcaption><a href="docs/vacuum-buffer-3.png">Открыть экран крупно</a></figure>
+      <figure class="shot bf4"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-4.png" width="1024" height="713" alt="Сдвиг буфера при большой брони. Перенос">
+        <label for="bf3" aria-hidden="true" style="left:53.52%;top:64.24%;width:5.47%;height:3.93%"></label>
+        <label for="bf5" aria-hidden="true" style="left:59.18%;top:64.24%;width:10.94%;height:3.93%"></label>
+      </div></div><figcaption>В 13:00 место буфера займёт бронь. В 15:00 свободны все 30 минут. Нажмите «Подтвердить сдвиг».</figcaption><a href="docs/vacuum-buffer-4.png">Открыть экран крупно</a></figure>
+      <figure class="shot bf5"><div class="screen"><div class="frame">
+        <img loading="lazy" src="docs/vacuum-buffer-5.png" width="1024" height="860" alt="Сдвиг буфера при большой брони. Итог">
+      </div></div><figcaption>В 15:00 появился буфер на 10 минут. Вечерний запас на 18:00 остался на месте.</figcaption><a href="docs/vacuum-buffer-5.png">Открыть экран крупно</a></figure>
+    </fieldset></div>
+  </section>
+  <section class="story" id="iteration">
+    <h2>Как я проверяла прототип</h2>
+    <p>На интервью администраторы показывали мне, как работают в Google Календаре. На UX-тестировании я предложила им выполнить задания из обычной смены уже в прототипе VACUUM.</p>
+    <p>Прототип протестировали 10 человек — все 4 администратора аэротрубы, 4 инструктора, руководитель и маркетолог. Мне было важно узнать, как понимают интерфейс коллеги, которые реже работают с календарём и хуже знакомы с правилами бронирования.</p>
+    <h2 style="margin-top:32px">Что я изменила после 1-го теста</h2>
+    <h3>Как связаться с клиентом, пока время свободно</h3>
+    <div class="finding problem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6 M12 17v.1"/></svg>
+      <div><strong>В карточке не хватало телефона</strong><p>Вместо номера клиента я показывала, кто взял заявку в работу. Когда освобождалось время, администратору нужно было сразу позвонить. После теста я добавила номер в карточку и убрала отметку «Взяла Вика».</p></div>
+    </div>
+    <p>После создания брони заявка исчезает из списка. Если полёт уже неактуален, администратор удаляет заявку. Если клиент не ответил, она остаётся в списке для повторного звонка.</p>
+    <div class="spill"><fieldset aria-label="Лист ожидания и звонок клиенту">
+      <input type="radio" name="waiting" id="wait0" checked><label for="wait0">До теста</label>
+      <input type="radio" name="waiting" id="wait1"><label for="wait1">После теста</label>
+      <input type="radio" name="waiting" id="wait2"><label for="wait2">Действия с заявкой</label>
+      <figure class="shot wait0">
+        <div class="screen"><div class="wait-focus"><img loading="lazy" src="docs/vacuum-wait-before.png" width="1024" height="740" alt="В списке видны кнопка «Взять в работу» и отметка «Взяла Вика». Номеров телефонов нет."></div></div>
+        <figcaption>В списке видны кнопка «Взять в работу» и отметка «Взяла Вика». Номеров телефонов нет.</figcaption>
+        <a href="docs/vacuum-wait-before.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot wait1">
+        <div class="screen"><div class="wait-focus"><img loading="lazy" src="docs/vacuum-wait-after.png" width="1024" height="740" alt="В финальном календаре справа под именем каждого клиента виден телефон. Можно сразу позвонить, не открывая заявку."></div></div>
+        <figcaption>В финальном календаре справа под именем каждого клиента виден телефон. Можно сразу позвонить, не открывая заявку.</figcaption>
+        <a href="docs/vacuum-wait-after.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot wait2">
+        <div class="screen"><img loading="lazy" src="docs/vacuum-test-8.png" width="1024" height="740" alt="В окне звонка можно перейти к бронированию, удалить неактуальную заявку или отметить, что клиент не ответил."></div>
+        <figcaption>В окне звонка можно перейти к бронированию, удалить неактуальную заявку или отметить, что клиент не ответил.</figcaption>
+        <a href="docs/vacuum-test-8.png">Открыть экран крупно</a>
+      </figure>
+    </fieldset></div>
+    <h3 id="certificate">Что останется на сертификате после отмены?</h3>
+    <p>Клиент просит отменить полёт на 7 минут меньше чем за 24 часа до начала. Бронь оплачена сертификатом на 10 минут. Сможет ли клиент использовать оставшиеся 3 минуты позже?</p>
+    <p>В этом случае сертификат аннулируется целиком. Я вынесла в предупреждение номер сертификата и его номинал, чтобы администратор мог объяснить последствия клиенту до отмены брони.</p>
+    <div class="spill"><fieldset aria-label="Отмена брони по сертификату">
+      <input type="radio" name="ux-5" id="ux5" checked><label for="ux5">До теста</label>
+      <input type="radio" name="ux-5" id="ux6"><label for="ux6">После теста</label>
+      <figure class="shot ux5">
+        <div class="screen"><img loading="lazy" src="docs/vacuum-test-5.png" width="1024" height="740" alt="Отмена брони по сертификату. До теста"></div>
+        <figcaption>«Спишутся 7 мин» можно понять как частичное списание. Из сообщения неясно, что будет с остатком.</figcaption>
+        <a href="docs/vacuum-test-5.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot ux6">
+        <div class="screen"><img loading="lazy" src="docs/vacuum-test-6.png" width="1024" height="740" alt="Отмена брони по сертификату. После теста"></div>
+        <figcaption>«Сертификат E5120 будет аннулирован». Под предупреждением виден его номинал — 10 минут.</figcaption>
+        <a href="docs/vacuum-test-6.png">Открыть экран крупно</a>
+      </figure>
+    </fieldset></div>
+    <h3 id="late-arrival">Опоздание клиента — 1 окно вместо 2</h3>
+    <p>Мила записана на 11:30 и говорит, что приедет через 11 минут. Пока она на линии, администратору нужно выяснить, есть ли место в группе и сможет ли инструктор её принять.</p>
+    <div class="spill"><fieldset aria-label="Опоздание на 11 минут">
+      <input type="radio" name="ux-0" id="ux0" checked><label for="ux0">До, шаг 1</label>
+      <input type="radio" name="ux-0" id="ux1"><label for="ux1">До, шаг 2</label>
+      <input type="radio" name="ux-0" id="ux2"><label for="ux2">После теста</label>
+      <figure class="shot ux0">
+        <div class="screen"><div class="late-frame"><img loading="lazy" src="docs/vacuum-test-0.png" width="1024" height="740" alt="Опоздание на 11 минут. До, шаг 1"></div></div>
+        <figcaption>В 1-м окне администратор отмечал задержку и нажимал «Сохранить отметку».</figcaption>
+        <a href="docs/vacuum-test-0.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot ux1">
+        <div class="screen"><div class="late-frame"><img loading="lazy" src="docs/vacuum-test-1.png" width="1024" height="740" alt="Опоздание на 11 минут. До, шаг 2"></div></div>
+        <figcaption>Во 2-м окне выбирал 1 из 3 вариантов — Мила догонит группу, перенесёт полёт или отменит бронь.</figcaption>
+        <a href="docs/vacuum-test-1.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot ux2">
+        <div class="screen"><div class="late-frame"><img loading="lazy" src="docs/vacuum-test-2.png" width="1024" height="740" alt="Опоздание на 11 минут. После теста"></div></div>
+        <figcaption>Я объединила отметку о задержке и выбор действия. Под полем «11 мин» видно, что Мила может догнать группу. 1 кнопкой администратор сохраняет решение и предупреждает инструктора.</figcaption>
+        <a href="docs/vacuum-test-2.png">Открыть экран крупно</a>
+      </figure>
+    </fieldset></div>
+    <h3 id="bonus">Клиент оплачивает 8 минут. Почему в календаре 10?</h3>
+    <p>В день рождения к полёту добавляются 2 бесплатные минуты. При оформлении администратору важно знать, за сколько минут брать оплату, а при подборе времени для следующего клиента — сколько займёт весь полёт.</p>
+    <div class="spill"><fieldset aria-label="Бонус в день рождения">
+      <input type="radio" name="ux-3" id="ux3" checked><label for="ux3">До теста</label>
+      <input type="radio" name="ux-3" id="bonus-form"><label for="bonus-form">После теста</label>
+      <input type="radio" name="ux-3" id="ux4"><label for="ux4">Сводка</label>
+      <input type="radio" name="ux-3" id="bonus-day"><label for="bonus-day">Календарь</label>
+      <figure class="shot ux3">
+        <div class="screen"><div class="bonus-frame"><img loading="lazy" src="docs/vacuum-test-3.png" width="1024" height="740" alt="Бонус в день рождения. До теста"></div></div>
+        <figcaption>В 1-й форме я отметила день рождения, но рядом с длительностью не было видно, сколько минут добавится.</figcaption>
+        <a href="docs/vacuum-test-3.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot bonus-form">
+        <div class="screen"><div class="bonus-frame"><img loading="lazy" src="docs/vacuum-bonus-form.png" width="1024" height="740" alt="Бонус в день рождения. После теста"></div></div>
+        <figcaption>Теперь расчёт виден сразу в форме. К 8 платным минутам добавляются 2 в подарок. Под полем я показала итог — 10 минут.</figcaption>
+        <a href="docs/vacuum-bonus-form.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot ux4">
+        <div class="screen"><div class="bonus-frame"><img loading="lazy" src="docs/vacuum-test-4.png" width="1024" height="740" alt="Бонус в день рождения. Сводка"></div></div>
+        <figcaption>Перед созданием брони администратор может сверить 2 значения — 8 минут к оплате и 10 минут полёта.</figcaption>
+        <a href="docs/vacuum-test-4.png">Открыть экран крупно</a>
+      </figure>
+      <figure class="shot bonus-day">
+        <div class="screen"><div class="bonus-frame"><img loading="lazy" src="docs/vacuum-bonus-day.png" width="1024" height="740" alt="Бонус в день рождения. Календарь"></div></div>
+        <figcaption>В карточке на 10:30 я оставила общую длительность — 10 минут. При просмотре расписания администратору не нужно складывать платные и бонусные минуты.</figcaption>
+        <a href="docs/vacuum-bonus-day.png">Открыть экран крупно</a>
+      </figure>
+    </fieldset></div>
+  </section>
+  <section class="story" id="scenarios">
+    <h2>Как принять бронь, если не хватает 4 минут</h2>
+    <p>2 клиента хотят летать в 12:00. Им нужно 12 минут, а свободно только 8. Администратор проверяет, можно ли взять недостающие минуты из следующего блока.</p>
+    <video controls muted playsinline preload="metadata" width="1536" height="1110" poster="docs/vacuum-overflow-poster.png" aria-label="Бронирование с переливом, 20 секунд без звука" aria-describedby="overflow-result">
+      <source src="docs/vacuum-overflow-demo.mp4" type="video/mp4">
+      <a href="docs/vacuum-overflow-demo.mp4">Открыть видео прототипа</a>
+    </video>
+    <p id="overflow-result">После подтверждения CRM ставит бронь на 12:00 и резервирует 4 минуты в блоке на 12:30. Администратор сразу видит, что для новых броней осталось 20 минут.</p>
+  </section>
+  <section class="story" id="adaptive">
+    <h2>Как я адаптировала расписание для телефона</h2>
+    <p>На компьютере администратор видит календарь, расписание и лист ожидания рядом. На телефоне я оставила вверху 1 неделю, а внизу — панель навигации и отдельную кнопку «+» для новой брони. Так расписание занимает всю ширину экрана.</p>
+    <h3>1 календарь в 2 темах</h3>
+    <p>В светлой и тёмной темах я сохранила цвета разных типов брони. В 2 версиях свободные минуты стоят рядом со временем группы, даже когда карточки выстроены друг под другом.</p>
+    <div class="view-switch" role="group" aria-label="Тема всех макетов">
+      <button data-mode="light" aria-pressed="true">Светлая</button>
+      <button data-mode="dark" aria-pressed="false">Тёмная</button>
+    </div>
+    <div class="device-pair">
+      <a href="docs/vacuum-desktop-light.png"><img loading="lazy" src="docs/vacuum-desktop-light.png" width="1440" height="1040" style="height:auto" alt="Веб-версия с листом ожидания справа"></a>
+      <a href="docs/vacuum-phone-light.png"><img loading="lazy" src="docs/vacuum-phone-light.png" width="393" height="852" style="height:auto" alt="Мобильный календарь с плавающей панелью навигации и отдельной кнопкой новой брони"></a>
+    </div>
+    <h3>Как проверить перелив с телефона</h3>
+    <div class="phone-stage">
+      <div class="phone-wrap" style="--target:65.6%">
+        <a href="docs/vacuum-phone-light1.png"><img loading="lazy" src="docs/vacuum-phone-light1.png" alt="Новая бронь, предупреждение о нехватке минут" style="aspect-ratio:393/852"></a>
+        <svg class="case-arrow" viewBox="0 0 110 44" aria-hidden="true"><path d="M108 38 Q66 -8 3 12 M20 1 L3 12 L23 20"/></svg>
+      </div>
+      <div>
+        <div aria-live="polite" aria-atomic="true"><strong>Не хватает 4 минут</strong><p>Предупреждение рядом с кнопкой объясняет, почему нельзя сразу создать бронь. Администратор видит, сколько минут нужно найти.</p></div>
+        <div class="view-switch" role="group" aria-label="Шаг бронирования">
+          <button data-step="1" aria-pressed="true">1. Бронь</button>
+          <button data-step="2" aria-pressed="false">2. Проверка</button>
+          <button data-step="3" aria-pressed="false">3. Итог</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="story" id="handoff">
+    <h2>Как я подготовила макеты для разработки</h2>
+    <p>Я собрала 4 сценария работы с расписанием. Для каждого показала переходы между экранами и описала, что делать, если данные изменились или запись не сохранилась.</p>
+    <p>Например, пока администратор говорит с клиентом, другой сотрудник может занять свободные минуты. Поэтому перед подтверждением перелива календарь повторно проверяет остаток. Если он изменился, администратор видит новый расчёт.</p>
+    <figure style="margin:24px 0;text-align:center">
+      <a href="docs/vacuum-handoff-wide.png"><img class="case-image" loading="lazy" src="docs/vacuum-handoff-wide.png" alt="12 экранов в 4 сценариях. Слева направо — перелив, ручной буфер, перенос полёта и лист ожидания. Под экранами показаны переходы, ошибки и состояния компонентов."></a>
+      <figcaption><a href="docs/vacuum-handoff-wide.png">Рассмотреть макеты для разработки крупнее</a></figcaption>
+    </figure>
+  </section>
+  <section class="story" id="evaluation">
+    <h2>Что удалось проверить</h2>
+    <div class="finding confirmed">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12l3 3 7-7"/></svg>
+      <div><strong>Участники согласовали изменения</strong><p>После доработок я провела 2-й раунд UX-тестирования. Участники одобрили изменения в прототипе. Влияние на скорость записи и задержки групп ещё предстоит измерить.</p></div>
+    </div>
+    <h3>Перелив и буферы</h3>
+    <p>3 из 4 администраторов регулярно сталкивались с переливом. Интервью подтвердили проблему. Чтобы проверить, помогает ли автоматический буфер, я бы сравнила долю групп, которые начали полёт с задержкой после перелива, в выходные с похожей загрузкой до и после внедрения.</p>
+    <h3>Подбор времени</h3>
+    <p>Я уточнила критерий проверки. Сравню, сколько времени проходит от запроса клиента до согласования времени полёта с автоподбором и без него.</p>
+    <h3>Форма бронирования</h3>
+    <p>Чтобы оценить новую форму, нужно дать администраторам одинаковые задания в обоих календарях и сравнить время ввода и число кликов.</p>
+    <h3>Проверка правил</h3>
+    <p>Эти ошибки связаны с общей строкой. Для проверки автоматических предупреждений нужно отдельно сравнить, как часто администраторы выбирают неподходящее время с подсказками и без них.</p>
+    <h3>Нагрузка на команду</h3>
+    <p>До внедрения и после него я бы спросила администраторов, насколько им сложно помнить правила и готовы ли они рекомендовать компанию как место работы. Изменение текучести нужно отслеживать отдельно.</p>
+  </section>
+  <section class="story" id="conclusions">
+    <h2>Выводы</h2>
+    <ul>
+      <li><p><strong>Интервью помогли мне уточнить, где администратор тратит больше времени.</strong> На интервью я разобрала с 4 администраторами, как они ведут запись. На ввод уходило 30–60 секунд. Дольше они договаривались с клиентом о времени. Теперь я бы замеряла, сколько времени проходит до согласования полёта.</p></li>
+      <li><p><strong>Сравнивать календари мне помог 1 вопрос — поместится ли ещё 1 полёт?</strong> 2 группы с одинаковым числом броней могут отличаться по загрузке. Поэтому на вайрфрейме я выделила свободные минуты в отдельную колонку рядом со временем начала.</p></li>
+      <li><p><strong>Иногда полезнее показать последствия решения, чем запретить его.</strong> Жёсткий лимит в 30 минут лишил бы администратора возможности принять клиента. Я оставила выбор за ним. До подтверждения брони он видит, сколько минут придётся взять у следующей группы и сколько у неё останется.</p></li>
+      <li><p><strong>На тестах я увидела, что в листе ожидания расставила акценты неверно.</strong> Я показала, кто взял заявку в работу, а номер телефона оставила за пределами карточки. Когда место освободилось, сразу нужно было позвонить клиенту. Я убрала лишнюю отметку и вывела номер в карточке.</p></li>
+      <li><p><strong>Для мобильной версии я определила, что важно видеть одновременно.</strong> На компьютере рядом с расписанием помещается лист ожидания. На телефоне я отдала всю ширину расписанию, чтобы администратор мог сопоставить время начала, свободные минуты и брони без переключения между экранами.</p></li>
+      <li><p><strong>При подготовке макетов я научилась учитывать действия 2-го администратора.</strong> Пока 1 сотрудник говорит с клиентом, 2-й может занять последние минуты. Поэтому я описала для разработчиков, когда повторно проверить остаток и какой расчёт показать, если расписание изменилось.</p></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

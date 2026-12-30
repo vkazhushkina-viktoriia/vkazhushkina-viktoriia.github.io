@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="740" viewBox="0 0 1024 740">
+  <defs>
+    <g id="row">
+      <path d="M0 51H605" stroke="#eee"/>
+    </g>
+    <rect id="booking" width="122" height="44" rx="8" fill="#cecece"/>
+    <rect id="nav" width="134" height="21" rx="5" fill="#e1e1e1"/>
+  </defs>
+  <rect width="1024" height="740" fill="#f3f3f3"/>
+  <path d="M160 0V740M160 40H1024" stroke="#ddd"/>
+  <g fill="#ccc">
+    <rect x="694" y="6" width="244" height="28" rx="6" fill="#e4e4e4"/>
+    <rect x="946" y="6" width="28" height="28" rx="6"/>
+    <rect x="980" y="6" width="28" height="28" rx="6"/>
+    <rect x="12" y="54" width="136" height="154" rx="10" fill="#ddd"/>
+    <rect x="12" y="221" width="136" height="108" rx="10" fill="#ddd"/>
+    <rect x="13" y="356" width="134" height="21" rx="5" fill="#bcbcbc"/>
+    <use href="#nav" x="13" y="382"/><use href="#nav" x="13" y="408"/>
+    <use href="#nav" x="13" y="455"/><use href="#nav" x="13" y="481"/>
+    <use href="#nav" x="13" y="507"/><use href="#nav" x="13" y="533"/>
+    <use href="#nav" x="13" y="579"/><use href="#nav" x="13" y="694"/>
+    <rect x="916" y="55" width="87" height="31" rx="7" fill="#aaa"/>
+    <rect x="179" y="101" width="166" height="26" rx="6" fill="#ddd"/>
+    <rect x="358" y="101" width="149" height="26" rx="6" fill="#ddd"/>
+    <rect x="934" y="101" width="69" height="26" rx="6" fill="#ddd"/>
+  </g>
+  <rect x="179" y="139" width="631" height="541" rx="12" fill="white"/>
+  <rect x="687" y="150" width="110" height="22" rx="6" fill="#ddd"/>
+  <g transform="translate(192 200)">
+    <use href="#row"/><use href="#row" y="52"/><use href="#row" y="104"/>
+    <use href="#row" y="156"/><use href="#row" y="208"/><use href="#row" y="260"/>
+    <use href="#row" y="312"/><use href="#row" y="364"/><use href="#row" y="416"/>
+    <use href="#booking" x="103" y="108"/><use href="#booking" x="103" y="212"/>
+    <use href="#booking" x="103" y="264"/><use href="#booking" x="231" y="264"/>
+    <use href="#booking" x="103" y="368"/><use href="#booking" x="231" y="368"/><use href="#booking" x="359" y="368"/>
+    <use href="#booking" x="103" y="420"/><use href="#booking" x="231" y="420"/>
+  </g>
+  <rect x="819" y="139" width="184" height="244" rx="12" fill="white"/>
+  <rect x="831" y="181" width="160" height="78" rx="8" fill="#ddd"/>
+  <rect x="831" y="266" width="160" height="68" rx="8" fill="#ddd"/>
+  <rect x="831" y="343" width="160" height="28" rx="6" fill="#eee"/>
+  <g font-family="Arial, sans-serif" fill="#303030" font-weight="bold">
+    <text x="13" y="32" font-size="16">VACUUM</text>
+    <text x="179" y="78" font-size="28">Календарь</text>
+    <g font-size="16">
+      <text x="192" y="166">Расписание дня</text>
+      <text x="831" y="166">Лист ожидания</text>
+    </g>
+    <g font-size="12">
+      <text x="22" y="77">Выбор даты</text>
+      <text x="22" y="244">Состав смены</text>
+    </g>
+    <g font-size="11" fill="#606060" font-weight="normal">
+      <text x="192" y="191">Время</text>
+      <text x="236" y="191">Свободно</text>
+      <text x="295" y="191">Брони</text>
+      <text x="13" y="349">Работа</text>
+      <text x="13" y="448">Финансы и бонусы</text>
+      <text x="13" y="572">Техника</text>
+    </g>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="12" fill="#373737">
+    <text x="192" y="230">08:00<tspan x="236" font-weight="bold">30 мин</tspan></text>
+    <text x="192" y="282">08:30<tspan x="236" font-weight="bold">30 мин</tspan></text>
+    <text x="192" y="334">09:00<tspan x="236" font-weight="bold">0 мин</tspan></text>
+    <text x="192" y="386">09:30<tspan x="236" font-weight="bold">30 мин</tspan></text>
+    <text x="192" y="438">10:00<tspan x="236" font-weight="bold">15 мин</tspan></text>
+    <text x="192" y="490">10:30<tspan x="236" font-weight="bold">12 мин</tspan></text>
+    <text x="192" y="542">11:00<tspan x="236" font-weight="bold">30 мин</tspan></text>
+    <text x="192" y="594">11:30<tspan x="236" font-weight="bold">0 мин</tspan></text>
+    <text x="192" y="646">12:00<tspan x="236" font-weight="bold">8 мин</tspan></text>
+  </g>
+</svg>
